@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Sakinah — Qur'an &amp; Ambience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-top">
+        <h1 class="title">
+          <span class="title-ar">سَكِينَة</span>
+          <span class="title-en">Sakinah</span>
+        </h1>
+        <button class="btn btn-icon btn-theme" id="btnTheme" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+      <p class="tagline">Qur'an recitation with natural ambience</p>
+    </header>
+
+    <main class="main">
+      <!-- Selection first - choose what to listen to -->
+      <section class="card selectors-card">
+        <h2 class="card-label">Choose recitation</h2>
+        <div class="selectors">
+          <div class="select-group">
+            <label>Surah</label>
+            <button type="button" class="btn btn-selector" id="btnSurahSelect" aria-haspopup="dialog" aria-expanded="false">
+              <span id="surahSelectLabel" class="selector-label">Loading…</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="select-group">
+            <label>Reciter</label>
+            <button type="button" class="btn btn-selector" id="btnReciterSelect" aria-haspopup="dialog" aria-expanded="false">
+              <span class="selector-content">
+                <span id="reciterSelectLabel" class="selector-label">Loading…</span>
+                <span class="selector-star" id="reciterStar" aria-hidden="true" title="In favorites"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
+              </span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sidebar overlay -->
+      <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar" role="dialog" aria-modal="true" aria-label="Select" aria-hidden="true">
+        <div class="sidebar-header">
+          <h2 class="sidebar-title" id="sidebarTitle">Select</h2>
+          <button type="button" class="btn btn-icon btn-close" id="btnSidebarClose" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="sidebar-content">
+          <ul class="sidebar-list" id="sidebarList" role="listbox"></ul>
+        </div>
+      </aside>
+
+      <!-- Main player -->
+      <section class="card player-card">
+        <div class="recitation-info">
+          <span class="surah-name" id="surahName">—</span>
+          <span class="reciter-name" id="reciterName">—</span>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-icon btn-nav" id="btnPrev" aria-label="Previous surah" title="Previous surah">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </button>
+          <button class="btn btn-play" id="btnPlay" aria-label="Play / Pause" title="Play / Pause">
+            <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
+          </button>
+          <button class="btn btn-icon btn-nav" id="btnNext" aria-label="Next surah" title="Next surah">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="progress-container">
+          <input type="range" class="progress" id="progress" min="0" max="100" value="0" aria-label="Seek">
+          <div class="time-display">
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+          </div>
+        </div>
+
+        <div class="player-toolbar">
+          <div class="toolbar-item">
+            <span class="toolbar-icon" aria-hidden="true">🔊</span>
+            <input type="range" class="volume" id="volume" min="0" max="100" value="80" aria-label="Volume">
+          </div>
+          <div class="toolbar-item">
+            <label for="speedSelect" class="sr-only">Speed</label>
+            <select id="speedSelect" aria-label="Playback speed">
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+            </select>
+          </div>
+          <button class="btn btn-chip" id="btnRepeat" aria-pressed="false" title="Repeat surah">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+            <span>Repeat</span>
+          </button>
+          <div class="toolbar-item sleep-timer">
+            <label for="sleepSelect" class="sr-only">Sleep timer</label>
+            <select id="sleepSelect" aria-label="Sleep timer">
+              <option value="">Off</option>
+              <option value="15">15 min</option>
+              <option value="30">30 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+              <option value="90">90 min</option>
+            </select>
+            <span class="sleep-countdown" id="sleepCountdown" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ambience -->
+      <section class="card ambience-card">
+        <h2 class="card-label">Ambience</h2>
+        <p class="card-desc">Add ambient sounds for focus</p>
+        <div class="ambience-toggles">
+          <button class="ambience-btn" id="ambienceRain" data-sound="rain" aria-pressed="false">
+            <span class="ambience-icon">🌧</span>
+            <span>Rain</span>
+          </button>
+          <button class="ambience-btn" id="ambienceWaves" data-sound="waves" aria-pressed="false">
+            <span class="ambience-icon">🌊</span>
+            <span>Waves</span>
+          </button>
+          <button class="ambience-btn" id="ambienceForest" data-sound="forest" aria-pressed="false">
+            <span class="ambience-icon">🌲</span>
+            <span>Forest</span>
+          </button>
+        </div>
+        <div class="ambience-volume">
+          <label for="ambienceVolume">Volume</label>
+          <input type="range" class="volume" id="ambienceVolume" min="0" max="100" value="40" aria-label="Ambience volume">
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Qur'an audio from <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a>. Ambience from <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a>.</p>
+    </footer>
+  </div>
+
+  <audio id="quranAudio" preload="metadata"></audio>
+
+  <script src="app.js"></script>
+</body>
+</html>
