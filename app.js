@@ -1,14 +1,57 @@
 /**
- * Sakinah — Qur'an recitation with natural ambience
+ * Sakinah — Qur'an recitation
  * Qur'an audio: mp3quran.net API
- * Ambience: Procedural Web Audio API (no external files)
  */
+(function() {
+'use strict';
 
 const QURAN_API = 'https://api.quran.com/api/v4';
 const MP3QURAN_API = 'https://mp3quran.net/api/v3';
 
 const STORAGE_KEY = 'sakinah-state';
 const FAVORITES_KEY = 'sakinah-favorites';
+const DISCORD_ENABLED_KEY = 'sakinah-discord-enabled';
+
+function isTauri() {
+  return typeof window.__TAURI__ !== 'undefined';
+}
+
+function updateDiscordPresence() {
+  if (!isTauri() || !getDiscordEnabled()) return;
+  const surah = chapters[currentSurahIndex];
+  const reciter = currentReciter;
+  if (!surah || !reciter) return;
+
+  const payload = {
+    surah_name: `${surah.name_simple} — ${surah.name_arabic}`,
+    reciter_name: reciter.name,
+    playing: !quranAudio.paused,
+    current_time: quranAudio.currentTime || 0,
+    duration: quranAudio.duration || 0
+  };
+
+  window.__TAURI__.core.invoke('update_presence', { payload }).catch(() => {});
+}
+
+function clearDiscordPresence() {
+  if (!isTauri() || !getDiscordEnabled()) return;
+  window.__TAURI__.core.invoke('clear_presence').catch(() => {});
+}
+
+function getDiscordEnabled() {
+  try {
+    const v = localStorage.getItem(DISCORD_ENABLED_KEY);
+    return v === null || v === 'true';
+  } catch (_) {
+    return true;
+  }
+}
+
+function setDiscordEnabled(enabled) {
+  try {
+    localStorage.setItem(DISCORD_ENABLED_KEY, enabled ? 'true' : 'false');
+  } catch (_) {}
+}
 
 const quranAudio = document.getElementById('quranAudio');
 const btnPlay = document.getElementById('btnPlay');
@@ -30,12 +73,12 @@ const sidebar = document.getElementById('sidebar');
 const sidebarTitle = document.getElementById('sidebarTitle');
 const sidebarList = document.getElementById('sidebarList');
 const btnSidebarClose = document.getElementById('btnSidebarClose');
-const ambienceVolume = document.getElementById('ambienceVolume');
 const btnTheme = document.getElementById('btnTheme');
 const btnRepeat = document.getElementById('btnRepeat');
 const speedSelect = document.getElementById('speedSelect');
 const sleepSelect = document.getElementById('sleepSelect');
 const sleepCountdown = document.getElementById('sleepCountdown');
+const btnDiscord = document.getElementById('btnDiscord');
 
 let chapters = [];
 let reciters = [];
@@ -46,14 +89,7 @@ let sleepTimerId = null;
 let favoriteReciters = new Set();
 let savedPlayhead = null;
 let lastPlayheadSave = 0;
-
-// Ambient sounds from sounds folder
-const AMBIENCE_SOURCES = {
-  rain: 'sounds/donrain-rain-110508.mp3',
-  waves: 'sounds/soundangel1111-ocean-beach-waves-332383.mp3',
-  forest: 'sounds/dany_photo-forestbirds-319791.mp3'
-};
-const ambienceAudio = { rain: null, waves: null, forest: null };
+let lastDiscordUpdate = 0;
 
 function pad(num) {
   return String(num).padStart(3, '0');
@@ -280,6 +316,7 @@ function loadSurah(forceResume = false) {
   currentTimeEl.textContent = '0:00';
   durationEl.textContent = '0:00';
   btnPlay.classList.remove('playing');
+  updateDiscordPresence();
 
   if (wasPlaying) {
     const onCanPlay = () => {
@@ -302,6 +339,7 @@ function playPause() {
     btnPlay.classList.remove('playing');
     saveState();
   }
+  updateDiscordPresence();
 }
 
 function prevSurah() {
@@ -323,6 +361,11 @@ function onTimeUpdate() {
   progress.value = pct;
   currentTimeEl.textContent = formatTime(quranAudio.currentTime);
   savePlayheadThrottled();
+  const now = Date.now();
+  if (now - lastDiscordUpdate >= 5000) {
+    lastDiscordUpdate = now;
+    updateDiscordPresence();
+  }
 }
 
 function onLoadedMetadata() {
@@ -353,43 +396,6 @@ function onProgressInput(e) {
   }
 }
 
-// Ambient sounds from sounds folder
-function setupAmbience() {
-  ['rain', 'waves', 'forest'].forEach(key => {
-    const src = AMBIENCE_SOURCES[key];
-    if (src) {
-      const audio = new Audio(src);
-      audio.loop = true;
-      ambienceAudio[key] = audio;
-    }
-  });
-}
-
-function toggleAmbience(key) {
-  const btn = document.getElementById(`ambience${key.charAt(0).toUpperCase() + key.slice(1)}`);
-  const audio = ambienceAudio[key];
-  const vol = ambienceVolume.value / 100;
-
-  if (!audio) return;
-
-  if (btn.getAttribute('aria-pressed') === 'true') {
-    audio.pause();
-    btn.setAttribute('aria-pressed', 'false');
-  } else {
-    audio.volume = vol;
-    audio.play().catch(() => {});
-    btn.setAttribute('aria-pressed', 'true');
-  }
-}
-
-function updateAmbienceVolume() {
-  const vol = ambienceVolume.value / 100;
-  ['rain', 'waves', 'forest'].forEach(key => {
-    const audio = ambienceAudio[key];
-    if (audio) audio.volume = vol;
-  });
-}
-
 // Sleep timer
 function startSleepTimer(minutes) {
   clearSleepTimer();
@@ -403,11 +409,6 @@ function startSleepTimer(minutes) {
       clearSleepTimer();
       quranAudio.pause();
       btnPlay.classList.remove('playing');
-      ['rain', 'waves', 'forest'].forEach(key => {
-        const audio = ambienceAudio[key];
-        if (audio) audio.pause();
-      });
-      document.querySelectorAll('.ambience-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
       sleepSelect.value = '';
     }
   }, 10000);
@@ -430,10 +431,10 @@ function saveState() {
       reciterIndex: reciters.findIndex(r => r === currentReciter),
       playhead,
       volume: volume.value,
-      ambienceVolume: ambienceVolume.value,
       speed: speedSelect.value,
       repeatOne,
-      dark: document.documentElement.classList.contains('dark')
+      dark: document.documentElement.classList.contains('dark'),
+      discordEnabled: getDiscordEnabled()
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (_) {}
@@ -458,7 +459,6 @@ function loadState() {
       currentReciter = reciters[state.reciterIndex];
     }
     if (state.volume != null) volume.value = state.volume;
-    if (state.ambienceVolume != null) ambienceVolume.value = state.ambienceVolume;
     if (state.speed) speedSelect.value = state.speed;
     if (state.repeatOne) {
       repeatOne = true;
@@ -467,6 +467,7 @@ function loadState() {
     quranAudio.volume = volume.value / 100;
     quranAudio.playbackRate = parseFloat(speedSelect.value);
     if (state.dark) document.documentElement.classList.add('dark');
+    if (state.discordEnabled !== undefined) setDiscordEnabled(state.discordEnabled !== false);
     if (typeof state.playhead === 'number' && state.playhead > 0) {
       savedPlayhead = state.playhead;
     }
@@ -475,8 +476,6 @@ function loadState() {
 
 // Init
 async function init() {
-  setupAmbience();
-
   try {
     await Promise.all([fetchChapters(), fetchReciters()]);
   } catch (err) {
@@ -513,15 +512,6 @@ async function init() {
   });
   quranAudio.volume = volume.value / 100;
 
-  ambienceVolume.addEventListener('input', () => {
-    updateAmbienceVolume();
-    saveState();
-  });
-
-  document.querySelectorAll('.ambience-btn').forEach(btn => {
-    btn.addEventListener('click', () => toggleAmbience(btn.dataset.sound));
-  });
-
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && sidebar.classList.contains('open')) { closeSidebar(); return; }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.isContentEditable) return;
@@ -551,9 +541,28 @@ async function init() {
     startSleepTimer(mins || 0);
   });
 
-  window.addEventListener('beforeunload', saveState);
-  window.addEventListener('pagehide', saveState);
+  if (btnDiscord && isTauri()) {
+    btnDiscord.style.display = '';
+    btnDiscord.setAttribute('aria-pressed', getDiscordEnabled());
+    btnDiscord.addEventListener('click', () => {
+      const next = !getDiscordEnabled();
+      setDiscordEnabled(next);
+      btnDiscord.setAttribute('aria-pressed', next);
+      if (next) updateDiscordPresence();
+      else clearDiscordPresence();
+    });
+  }
+
+  window.addEventListener('beforeunload', () => {
+    saveState();
+    if (isTauri()) clearDiscordPresence();
+  });
+  window.addEventListener('pagehide', () => {
+    saveState();
+    if (isTauri()) clearDiscordPresence();
+  });
 
 }
 
 init();
+})();

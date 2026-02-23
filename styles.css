@@ -735,75 +735,6 @@ body::before {
   border: none;
 }
 
-/* Ambience */
-.ambience-card .card-label {
-  margin-bottom: 0.25rem;
-}
-
-.ambience-toggles {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-
-.ambience-btn {
-  flex: 1;
-  min-width: 100px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 1rem 0.75rem;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  background: var(--bg);
-  border: 2px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all var(--transition);
-}
-
-.ambience-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-muted);
-}
-
-.ambience-btn[aria-pressed="true"] {
-  background: var(--accent-muted);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.ambience-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.ambience-icon {
-  font-size: 1.75rem;
-}
-
-.ambience-volume {
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border);
-}
-
-.ambience-volume label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin-bottom: 0.4rem;
-}
-
-.ambience-volume .volume {
-  width: 100%;
-}
-
 /* Footer */
 .footer {
   margin-top: auto;
@@ -965,18 +896,6 @@ body::before {
     max-width: 140px;
   }
 
-  /* Ambience: full-width buttons on mobile */
-  .ambience-toggles {
-    gap: 0.5rem;
-  }
-
-  .ambience-btn {
-    min-width: 0;
-    flex: 1 1 calc(33.333% - 0.35rem);
-    padding: 1rem 0.5rem;
-    font-size: 0.85rem;
-  }
-
   .card {
     padding: 1.25rem;
     margin-bottom: 0.85rem;
@@ -988,9 +907,3 @@ body::before {
   }
 }
 
-/* Very small screens (e.g. iPhone SE) */
-@media (max-width: 360px) {
-  .ambience-btn {
-    flex: 1 1 100%;
-  }
-}

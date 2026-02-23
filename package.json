@@ -1,0 +1,19 @@
+{
+  "name": "sakinah",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve . -l 1420",
+    "build": "node scripts/copy-assets.js",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build && node scripts/copy-to-releases.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "serve": "^14"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  }
+}
