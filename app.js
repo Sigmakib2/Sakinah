@@ -7,6 +7,13 @@
 
 const QURAN_API = 'https://api.quran.com/api/v4';
 const MP3QURAN_API = 'https://mp3quran.net/api/v3';
+const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
+
+function fetchUrl(url) {
+  const useProxy = !isTauri() && typeof window !== 'undefined';
+  const target = useProxy ? CORS_PROXY + encodeURIComponent(url) : url;
+  return fetch(target);
+}
 
 const STORAGE_KEY = 'sakinah-state';
 const FAVORITES_KEY = 'sakinah-favorites';
@@ -103,14 +110,14 @@ function formatTime(seconds) {
 }
 
 async function fetchChapters() {
-  const res = await fetch(`${QURAN_API}/chapters`);
+  const res = await fetchUrl(`${QURAN_API}/chapters`);
   const data = await res.json();
   chapters = data.chapters || [];
   return chapters;
 }
 
 async function fetchReciters() {
-  const res = await fetch(`${MP3QURAN_API}/reciters?language=eng`);
+  const res = await fetchUrl(`${MP3QURAN_API}/reciters?language=eng`);
   const data = await res.json();
   reciters = (data.reciters || []).filter(r => {
     const moshaf = r.moshaf?.find(m => m.moshaf_type === 11 && m.surah_total >= 114);
